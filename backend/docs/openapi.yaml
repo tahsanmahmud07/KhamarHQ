@@ -1,0 +1,1432 @@
+openapi: 3.0.3
+info:
+  title: Khamar Livestock Farm Assistant API
+  version: 0.1.0
+  description: >
+    REST API for the Khamar livestock farming assistant (cows and goats in Bangladesh).
+    Every response uses the envelope `{"data": ..., "error": null}` or
+    `{"data": null, "error": {"code": "...", "message": "..."}}`.
+    Money amounts are JSON numbers; dates are ISO `yyyy-MM-dd` strings; enums are `UPPER_SNAKE`.
+servers:
+  - url: http://localhost:8080/api/v1
+    description: Local development server
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      summary: Health check
+      security: []
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatusEnvelope'
+
+  /auth/register:
+    post:
+      summary: Register a new user
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+      responses:
+        '201':
+          description: User registered and authenticated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+
+  /auth/login:
+    post:
+      summary: Log in with email and password
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Login succeeded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AuthResponseEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '429':
+          $ref: '#/components/responses/Error429'
+
+  /me:
+    get:
+      summary: Get current authenticated user
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /me/language:
+    patch:
+      summary: Update preferred language (EN or BN)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LanguageUpdateRequest'
+      responses:
+        '200':
+          description: Updated user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /farms:
+    post:
+      summary: Create a new farm
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFarmRequest'
+      responses:
+        '201':
+          description: Farm created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+    get:
+      summary: List farms owned by the current user
+      responses:
+        '200':
+          description: List of farms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /farms/{farmId}:
+    get:
+      summary: Get a farm by id
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      responses:
+        '200':
+          description: Farm details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FarmEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/dashboard:
+    get:
+      summary: Get farm dashboard summary
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      responses:
+        '200':
+          description: Dashboard summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/roadmap:
+    post:
+      summary: Build or rebuild roadmap tasks for the farm (replaces open ROADMAP tasks)
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoadmapRequest'
+      responses:
+        '200':
+          description: Generated roadmap tasks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /calculators/roi:
+    post:
+      summary: Calculate investment, monthly cost/revenue, break-even months, and ROI percent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoiRequest'
+      responses:
+        '200':
+          description: ROI calculation result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoiResultEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+  /farms/{farmId}/animals:
+    post:
+      summary: Add an animal to a farm and generate its care and weigh-in tasks
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAnimalRequest'
+      responses:
+        '201':
+          description: Animal added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+    get:
+      summary: List animals in a farm
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      responses:
+        '200':
+          description: List of animals
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/animals/{animalId}:
+    get:
+      summary: Get animal detail including weight history, health records, and care schedule
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - $ref: '#/components/parameters/AnimalId'
+      responses:
+        '200':
+          description: Animal details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetailEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/animals/{animalId}/weights:
+    post:
+      summary: Log a weight entry for an animal
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - $ref: '#/components/parameters/AnimalId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogWeightRequest'
+      responses:
+        '201':
+          description: Weight logged; returns updated animal detail
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnimalDetailEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/animals/{animalId}/health-records:
+    post:
+      summary: Add a health record to an animal
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - $ref: '#/components/parameters/AnimalId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddHealthRecordRequest'
+      responses:
+        '201':
+          description: Health record added
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthRecordEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/animals/{animalId}/feed-plan:
+    get:
+      summary: Get the daily feed plan for an animal
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - $ref: '#/components/parameters/AnimalId'
+      responses:
+        '200':
+          description: Daily feed plan
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FeedPlanEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+
+  /farms/{farmId}/animals/{animalId}/qurbani-target:
+    post:
+      summary: Calculate required daily weight gain to reach a target weight by a target date
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - $ref: '#/components/parameters/AnimalId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QurbaniTargetRequest'
+      responses:
+        '200':
+          description: Fattening target result
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FatteningTargetEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '422':
+          $ref: '#/components/responses/Error422'
+
+  /farms/{farmId}/tasks:
+    get:
+      summary: List tasks for a farm filtered by week, overdue, reminders, or all
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - name: filter
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [week, overdue, reminders, all]
+            default: all
+      responses:
+        '200':
+          description: Filtered tasks
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskListEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/tasks/{taskId}/complete:
+    post:
+      summary: Mark a farm task as completed
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+        - $ref: '#/components/parameters/TaskId'
+      responses:
+        '200':
+          description: Completed task
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TaskEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/transactions:
+    post:
+      summary: Record an income or expense transaction
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTransactionRequest'
+      responses:
+        '201':
+          description: Transaction recorded
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+    get:
+      summary: List all transactions for a farm
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      responses:
+        '200':
+          description: List of transactions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TransactionListEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /farms/{farmId}/finance/summary:
+    get:
+      summary: Get total income, expense, profit, expense by category, and profit per animal
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      responses:
+        '200':
+          description: Finance summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceSummaryEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+
+  /health/advice:
+    post:
+      summary: Get rule-based (plus optional safe AI) health guidance for symptoms
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HealthAdviceRequest'
+      responses:
+        '200':
+          description: Health guidance with localized disclaimer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthAdviceEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '422':
+          $ref: '#/components/responses/Error422'
+
+  /farms/{farmId}/assistant/ask:
+    post:
+      summary: Ask the beginner farming assistant a question using anonymous farm context
+      parameters:
+        - $ref: '#/components/parameters/FarmId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantAskRequest'
+      responses:
+        '200':
+          description: Assistant answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantAnswerEnvelope'
+        '400':
+          $ref: '#/components/responses/Error400'
+        '401':
+          $ref: '#/components/responses/Error401'
+        '403':
+          $ref: '#/components/responses/Error403'
+        '404':
+          $ref: '#/components/responses/Error404'
+        '503':
+          $ref: '#/components/responses/Error503'
+
+  /meta/options:
+    get:
+      summary: Get all enum options and localized symptom checklists per species
+      parameters:
+        - name: language
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [EN, BN]
+      responses:
+        '200':
+          description: Metadata options
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetaOptionsEnvelope'
+        '401':
+          $ref: '#/components/responses/Error401'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: OpaqueToken
+
+  parameters:
+    FarmId:
+      name: farmId
+      in: path
+      required: true
+      schema:
+        type: string
+    AnimalId:
+      name: animalId
+      in: path
+      required: true
+      schema:
+        type: string
+    TaskId:
+      name: taskId
+      in: path
+      required: true
+      schema:
+        type: string
+
+  responses:
+    Error400:
+      description: Invalid input
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error401:
+      description: Missing, invalid, or expired bearer token
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error403:
+      description: Authenticated user does not own the requested farm
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error404:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error422:
+      description: Unsupported species (e.g. SHEEP)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error429:
+      description: Too many failed login attempts
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorEnvelope'
+    Error503:
+      description: AI service unavailable (includes fallbackText in data)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/FallbackErrorEnvelope'
+
+  schemas:
+    ApiError:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - INVALID_INPUT
+            - UNAUTHORIZED
+            - FORBIDDEN
+            - NOT_FOUND
+            - UNSUPPORTED_SPECIES
+            - AI_UNAVAILABLE
+            - TOO_MANY_ATTEMPTS
+            - INTERNAL
+        message:
+          type: string
+
+    ErrorEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          nullable: true
+          type: object
+        error:
+          $ref: '#/components/schemas/ApiError'
+
+    FallbackErrorEnvelope:
+      type: object
+      required: [data, error]
+      properties:
+        data:
+          type: object
+          properties:
+            fallbackText:
+              type: string
+        error:
+          $ref: '#/components/schemas/ApiError'
+
+    HealthStatusDto:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          example: ok
+
+    HealthStatusEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/HealthStatusDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    RegisterRequest:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          minLength: 8
+
+    LoginRequest:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+
+    LanguageUpdateRequest:
+      type: object
+      required: [language]
+      properties:
+        language:
+          type: string
+          enum: [EN, BN]
+
+    UserDto:
+      type: object
+      required: [id, name, email, language, farmIds]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        email:
+          type: string
+        language:
+          type: string
+          enum: [EN, BN]
+        farmIds:
+          type: array
+          items:
+            type: string
+
+    AuthResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+        user:
+          $ref: '#/components/schemas/UserDto'
+
+    AuthResponseEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AuthResponse'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    UserEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/UserDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    CreateFarmRequest:
+      type: object
+      required: [name, goal, budget]
+      properties:
+        name:
+          type: string
+        goal:
+          type: string
+          enum: [DAIRY, BEEF, QURBANI, GOAT_MEAT]
+        budget:
+          type: number
+
+    FarmDto:
+      type: object
+      required: [id, ownerId, name, goal, budget, animalCount, taskCount, transactionCount]
+      properties:
+        id:
+          type: string
+        ownerId:
+          type: string
+        name:
+          type: string
+        goal:
+          type: string
+          enum: [DAIRY, BEEF, QURBANI, GOAT_MEAT]
+        budget:
+          type: number
+        animalCount:
+          type: integer
+        taskCount:
+          type: integer
+        transactionCount:
+          type: integer
+
+    FarmEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FarmDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    FarmListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FarmDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    DashboardDto:
+      type: object
+      properties:
+        animalsBySpecies:
+          type: object
+          additionalProperties:
+            type: integer
+        openTasks:
+          type: integer
+        overdueTasks:
+          type: integer
+        totalExpense:
+          type: number
+        totalIncome:
+          type: number
+        profit:
+          type: number
+
+    DashboardEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DashboardDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    RoadmapRequest:
+      type: object
+      required: [budget]
+      properties:
+        budget:
+          type: number
+        startDate:
+          type: string
+          format: date
+          nullable: true
+
+    RoiRequest:
+      type: object
+      required: [purchase, shed, equipment, otherSetup, feed, labor, medicine, other, expectedUnits, pricePerUnit]
+      properties:
+        purchase:
+          type: number
+        shed:
+          type: number
+        equipment:
+          type: number
+        otherSetup:
+          type: number
+        feed:
+          type: number
+        labor:
+          type: number
+        medicine:
+          type: number
+        other:
+          type: number
+        expectedUnits:
+          type: number
+        pricePerUnit:
+          type: number
+        horizonMonths:
+          type: integer
+          default: 12
+
+    RoiResultDto:
+      type: object
+      properties:
+        totalInvestment:
+          type: number
+        monthlyCost:
+          type: number
+        monthlyRevenue:
+          type: number
+        breakEvenMonths:
+          type: integer
+          nullable: true
+        roiPercent:
+          type: number
+
+    RoiResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RoiResultDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    CreateAnimalRequest:
+      type: object
+      required: [species, name, ageMonths, weightKg, goal]
+      properties:
+        species:
+          type: string
+          enum: [COW, GOAT, SHEEP]
+        name:
+          type: string
+        ageMonths:
+          type: integer
+        weightKg:
+          type: number
+        goal:
+          type: string
+          enum: [DAIRY, BEEF, QURBANI, GOAT_MEAT]
+        acquiredOn:
+          type: string
+          format: date
+          nullable: true
+
+    AnimalDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        species:
+          type: string
+        goal:
+          type: string
+        ageMonths:
+          type: integer
+        weightKg:
+          type: number
+        acquiredOn:
+          type: string
+          format: date
+
+    AnimalEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AnimalDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    AnimalListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnimalDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    WeightEntryDto:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        kg:
+          type: number
+
+    HealthRecordDto:
+      type: object
+      properties:
+        symptom:
+          type: string
+        date:
+          type: string
+          format: date
+        severity:
+          type: string
+          enum: [MILD, MODERATE, EMERGENCY]
+        note:
+          type: string
+          nullable: true
+
+    VaccineDoseDto:
+      type: object
+      properties:
+        vaccineName:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum: [VACCINE, DEWORMING, BREEDING_CHECK]
+        dueAtAgeMonths:
+          type: integer
+        repeatEveryMonths:
+          type: integer
+          nullable: true
+
+    AnimalDetailDto:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        species:
+          type: string
+        goal:
+          type: string
+        ageMonths:
+          type: integer
+        weightKg:
+          type: number
+        acquiredOn:
+          type: string
+          format: date
+        weightHistory:
+          type: array
+          items:
+            $ref: '#/components/schemas/WeightEntryDto'
+        healthRecords:
+          type: array
+          items:
+            $ref: '#/components/schemas/HealthRecordDto'
+        careSchedule:
+          type: array
+          items:
+            $ref: '#/components/schemas/VaccineDoseDto'
+
+    AnimalDetailEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AnimalDetailDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    LogWeightRequest:
+      type: object
+      required: [kg]
+      properties:
+        date:
+          type: string
+          format: date
+          nullable: true
+        kg:
+          type: number
+
+    AddHealthRecordRequest:
+      type: object
+      required: [symptom, severity]
+      properties:
+        symptom:
+          type: string
+        date:
+          type: string
+          format: date
+          nullable: true
+        severity:
+          type: string
+          enum: [MILD, MODERATE, EMERGENCY]
+        note:
+          type: string
+          nullable: true
+
+    HealthRecordEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/HealthRecordDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    FeedItemDto:
+      type: object
+      properties:
+        feedKey:
+          type: string
+        feedName:
+          type: string
+        kgPerDay:
+          type: number
+
+    FeedPlanDto:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FeedItemDto'
+        dailyCost:
+          type: number
+
+    FeedPlanEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FeedPlanDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    QurbaniTargetRequest:
+      type: object
+      required: [targetKg, targetDate]
+      properties:
+        targetKg:
+          type: number
+        targetDate:
+          type: string
+          format: date
+
+    FatteningTargetDto:
+      type: object
+      properties:
+        daysLeft:
+          type: integer
+        requiredDailyGainKg:
+          type: number
+        realistic:
+          type: boolean
+
+    FatteningTargetEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FatteningTargetDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    TaskDto:
+      type: object
+      properties:
+        id:
+          type: string
+        titleKey:
+          type: string
+        title:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        done:
+          type: boolean
+        animalId:
+          type: string
+          nullable: true
+        type:
+          type: string
+          enum: [ROADMAP, VACCINE, FEED, WEIGH, HEALTH, OTHER]
+
+    TaskEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TaskDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    TaskListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TaskDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    CreateTransactionRequest:
+      type: object
+      required: [amount, type, category]
+      properties:
+        amount:
+          type: number
+        type:
+          type: string
+          enum: [EXPENSE, INCOME]
+        category:
+          type: string
+          enum: [PURCHASE, FEED, MEDICINE, VACCINE, LABOR, SHED, EQUIPMENT, SALE, MILK_SALE, OTHER]
+        date:
+          type: string
+          format: date
+          nullable: true
+        animalId:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+
+    TransactionDto:
+      type: object
+      properties:
+        id:
+          type: string
+        amount:
+          type: number
+        type:
+          type: string
+        category:
+          type: string
+        date:
+          type: string
+          format: date
+        animalId:
+          type: string
+          nullable: true
+        note:
+          type: string
+          nullable: true
+
+    TransactionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TransactionDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    TransactionListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/TransactionDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    FinanceSummaryDto:
+      type: object
+      properties:
+        totalIncome:
+          type: number
+        totalExpense:
+          type: number
+        profit:
+          type: number
+        expenseByCategory:
+          type: object
+          additionalProperties:
+            type: number
+        profitByAnimal:
+          type: object
+          additionalProperties:
+            type: number
+
+    FinanceSummaryEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FinanceSummaryDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    HealthAdviceRequest:
+      type: object
+      required: [species, symptoms]
+      properties:
+        species:
+          type: string
+          enum: [COW, GOAT, SHEEP]
+        symptoms:
+          type: array
+          items:
+            type: string
+        language:
+          type: string
+          enum: [EN, BN]
+          nullable: true
+
+    HealthAdviceDto:
+      type: object
+      properties:
+        matchedSymptoms:
+          type: array
+          items:
+            type: string
+        possibleIssues:
+          type: array
+          items:
+            type: string
+        firstAidSteps:
+          type: array
+          items:
+            type: string
+        severity:
+          type: string
+          enum: [MILD, MODERATE, EMERGENCY]
+        callVetNow:
+          type: boolean
+        vetContactHint:
+          type: string
+        aiExplanation:
+          type: string
+          nullable: true
+        disclaimer:
+          type: string
+
+    HealthAdviceEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/HealthAdviceDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    AssistantAskRequest:
+      type: object
+      required: [question]
+      properties:
+        question:
+          type: string
+        language:
+          type: string
+          enum: [EN, BN]
+          nullable: true
+
+    AssistantAnswerDto:
+      type: object
+      properties:
+        answer:
+          type: string
+
+    AssistantAnswerEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantAnswerDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'
+
+    OptionItemDto:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+
+    MetaOptionsDto:
+      type: object
+      properties:
+        goals:
+          type: array
+          items:
+            type: string
+        species:
+          type: array
+          items:
+            type: string
+        categories:
+          type: array
+          items:
+            type: string
+        severities:
+          type: array
+          items:
+            type: string
+        languages:
+          type: array
+          items:
+            type: string
+        transactionTypes:
+          type: array
+          items:
+            type: string
+        taskTypes:
+          type: array
+          items:
+            type: string
+        doseTypes:
+          type: array
+          items:
+            type: string
+        symptoms:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              $ref: '#/components/schemas/OptionItemDto'
+
+    MetaOptionsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MetaOptionsDto'
+        error:
+          nullable: true
+          $ref: '#/components/schemas/ApiError'

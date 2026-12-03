@@ -77,12 +77,13 @@ public final class ApiServer {
         return config.requireInt("server.port");
     }
 
-    private static List<String> parseAllowedOrigins(AppConfig config) {
-        String raw = config.getOrDefault("server.allowedOrigin", "http://localhost:5173");
-        return Arrays.stream(raw.split(","))
+   private static List<String> parseAllowedOrigins(AppConfig config) {
+        String raw = config.getOrDefault("server.allowedOrigin", "*");
+        List<String> origins = Arrays.stream(raw.split(","))
                 .map(String::trim)
                 .filter(s -> !s.isEmpty())
                 .toList();
+        return origins.isEmpty() ? List.of("*") : origins;
     }
 
     /** Starts listening on {@code 0.0.0.0:<port>} (pass 0 for an ephemeral port). */

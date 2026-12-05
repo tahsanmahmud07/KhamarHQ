@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "Khamar",
+    "name": "Khamar-HQ",
     "subtitle": "Livestock Farm Assistant",
     "version": "Version {{version}}",
     "offlineBanner": "You are offline. Showing last loaded data; changes cannot be saved until you reconnect.",

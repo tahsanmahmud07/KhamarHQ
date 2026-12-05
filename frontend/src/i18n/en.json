@@ -55,8 +55,8 @@
     "symptomsMin": "Please select or enter at least one symptom."
   },
   "auth": {
-    "loginTitle": "Sign in to Khamar",
-    "registerTitle": "Create your Khamar account",
+    "loginTitle": "Sign in to Khamar-HQ",
+    "registerTitle": "Create your Khamar-HQ account",
     "name": "Full name",
     "email": "E-mail address",
     "password": "Password (min 8 characters)",
